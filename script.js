@@ -2,31 +2,47 @@ const userInput = document.querySelector("#userInput")
 const sendBtn = document.querySelector("#sendBtn")
 const chatBox = document.querySelector("#chatBox")
 
+let isProcessing = false;
+
 userInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
+    if (e.key === "Enter" && !isProcessing) {
         e.preventDefault();
         sendMsg();
     }
 })
 
-sendBtn.addEventListener("click", () => {
-    sendMsg();
+sendBtn.addEventListener("click", async () => {
+    if (!isProcessing) {
+        await sendMsg();
+    }
 })
 
 async function sendMsg() {
+    if (isProcessing) return;
+    async function ProcessingMsg(bool) {
+        isProcessing = bool;
+        userInput.disabled = bool;
+        sendBtn.desabled = bool;
+    }
+    ProcessingMsg(true);
+
     const input = userInput.value.trim()
-    if (input === "") return;
+    if (input === "") {
+        ProcessingMsg(false);
+        return;
+    }
     addMsg(input, "user");
 
     let loading = document.createElement("div");
     loading.innerText = "Thinking...";
-    loading.classList.add("message","bot");
+    loading.classList.add("message", "bot");
     chatBox.appendChild(loading);
 
     const botResponse = await createChat(input);
     loading.remove();
 
-    botMsg(botResponse, "bot");
+    await botMsg(botResponse, "bot");
+    ProcessingMsg(false);
 }
 
 async function createChat(input) {
@@ -36,7 +52,7 @@ async function createChat(input) {
             headers: {
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify({ title: input})
+            body: JSON.stringify({ title: input })
         });
         const data = await res.json();
         return data.content;
@@ -65,9 +81,16 @@ async function botMsg(text, type) {
     let msg = document.createElement("div");
     msg.classList.add("message", type);
     chatBox.appendChild(msg)
+    let buffer = "";
+    console.log(marked.parse(text));
+    for (let i = 0; i < text.length; i++) {
+        buffer += text[i];
 
-    for (let char of text) {
-        msg.textContent += char;
+        // Render every 3 chars (faster)
+        if (i % 3 === 0 || i === text.length - 1) {
+            msg.innerHTML = marked.parse(buffer);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
         await sleep(10);
     }
 }
