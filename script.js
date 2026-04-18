@@ -31,7 +31,7 @@ async function sendMsg() {
 
 async function createChat(input) {
     try {
-        const res = await fetch("https://chatbot-backend-p66p.onrender.com", {
+        const res = await fetch("https://chatbot-backend-p66p.onrender.com/notes", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
